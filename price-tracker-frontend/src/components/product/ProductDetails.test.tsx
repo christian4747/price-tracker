@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, onTestFinished } from 'vitest'
-import { page } from 'vitest/browser'
+import { describe, expect, onTestFinished } from 'vitest'
 import {
     cleanup,
     createPrice,
@@ -8,6 +7,7 @@ import {
     renderWithClient,
     screen,
     test,
+    useViewport,
     userEvent,
     waitFor,
     within
@@ -265,30 +265,46 @@ describe('Product Details Time Range', () => {
         expect(requests[0].has('size')).toBe(false)
     })
 
-    test('should show two years of prices in the list and chart after choosing 2 years', async ({ worker }) => {
-        const requests = answerByStartDate(worker)
-        const user = userEvent.setup()
-        renderWithClient(detailsForProduct())
-        await screen.findByText('Sep 1, 2026')
+    describe('in the list and the chart', () => {
+        // Which dates the chart's axis labels depends on its width, since it leaves out labels that don't fit. At this
+        // desktop width the chart is wide enough to label the oldest price in each range, which a narrower one may not.
+        useViewport(1280, 900)
 
-        await user.click(screen.getByText('2 years'))
+        /**
+         * Find a label on the chart itself. Recharts measures each label it might draw with a hidden copy of its text in
+         * the page's body, which keeps the last text measured, so a page-wide search can find a label the chart left out.
+         * @param container The element the details were rendered into
+         * @param text The label's text
+         * @returns The label, once the chart draws it
+         */
+        const findChartLabel = (container: HTMLElement, text: string) =>
+            within(container.querySelector<HTMLElement>('.recharts-wrapper')!).findByText(text)
 
-        await expect.element(await screen.findByText('Mar 1, 2025')).toBeInTheDocument()
-        await expect.element(await screen.findByText('Mar 1, 2025 12:00 PM')).toBeInTheDocument()
-        expect(requests.at(-1)?.get('startDate')).toBe(twoYearsStart)
-    })
+        test('should show two years of prices in the list and chart after choosing 2 years', async ({ worker }) => {
+            const requests = answerByStartDate(worker)
+            const user = userEvent.setup()
+            const { container } = renderWithClient(detailsForProduct())
+            await screen.findByText('Sep 1, 2026')
 
-    test('should show every price after choosing All', async ({ worker }) => {
-        const requests = answerByStartDate(worker)
-        const user = userEvent.setup()
-        renderWithClient(detailsForProduct())
-        await screen.findByText('Sep 1, 2026')
+            await user.click(screen.getByText('2 years'))
 
-        await user.click(screen.getByText('All'))
+            await expect.element(await screen.findByText('Mar 1, 2025')).toBeInTheDocument()
+            await expect.element(await findChartLabel(container, 'Mar 1, 2025 12:00 PM')).toBeInTheDocument()
+            expect(requests.at(-1)?.get('startDate')).toBe(twoYearsStart)
+        })
 
-        await expect.element(await screen.findByText('Jan 1, 2023')).toBeInTheDocument()
-        await expect.element(await screen.findByText('Jan 1, 2023 12:00 PM')).toBeInTheDocument()
-        expect(requests.at(-1)?.has('startDate')).toBe(false)
+        test('should show every price after choosing All', async ({ worker }) => {
+            const requests = answerByStartDate(worker)
+            const user = userEvent.setup()
+            const { container } = renderWithClient(detailsForProduct())
+            await screen.findByText('Sep 1, 2026')
+
+            await user.click(screen.getByText('All'))
+
+            await expect.element(await screen.findByText('Jan 1, 2023')).toBeInTheDocument()
+            await expect.element(await findChartLabel(container, 'Jan 1, 2023 12:00 PM')).toBeInTheDocument()
+            expect(requests.at(-1)?.has('startDate')).toBe(false)
+        })
     })
 
     test('should keep each product to its own time range', async ({ worker }) => {
@@ -347,14 +363,7 @@ describe('Product Details Currency', () => {
 
 describe('Product Details Layout', () => {
     // Below 1024 px wide the root font drops to 16 px, so use a desktop width to get desktop sizes
-    let defaultViewport = { width: 0, height: 0 }
-    beforeEach(async () => {
-        defaultViewport = { width: window.innerWidth, height: window.innerHeight }
-        await page.viewport(1280, 900)
-    })
-    afterEach(async () => {
-        await page.viewport(defaultViewport.width, defaultViewport.height)
-    })
+    useViewport(1280, 900)
 
     test('should be as tall with many prices as with a few', async ({ worker }) => {
         const { panel: fewPricesPanel } = await renderDetailsWithPrices(worker, createDailyPrices(2))
