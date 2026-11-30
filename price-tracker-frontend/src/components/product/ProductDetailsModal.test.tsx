@@ -1,5 +1,4 @@
 import { describe, expect } from 'vitest'
-import { userEvent as pointer } from 'vitest/browser'
 import { Button, MantineProvider, Menu, Modal, TextInput, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { fireEvent, render, renderWithClient, screen, test, userEvent, within } from '@/test-utils'
@@ -173,24 +172,20 @@ describe('ProductDetailsModal', () => {
     // The details stay in the page once closed, hidden, but a tooltip sits in its own layer outside them, so one that
     // opens while they fade out can be left on the page after they're hidden, pointing at nothing. Its icon is hidden,
     // so moving away never closes it.
-    test('should keep a tooltip in the header from opening while the details close', async () => {
+    test("should keep a tooltip's icon in the header out of the pointer's reach while the details close", async () => {
         const { rerender } = render(<DetailsWithTooltip opened />)
         const icon = await screen.findByText('Changed')
-        // Away from the icon, and long enough for the opening animation to finish
-        await pointer.hover(screen.getByText('Details'))
+        // Long enough for the opening animation to finish
         await new Promise((resolve) => setTimeout(resolve, 300))
 
-        // Onto the icon while the details fade out. Forced, so the pointer moves there even when the icon doesn't take
-        // the pointer, as a person's pointer would
         rerender(<DetailsWithTooltip opened={false} />)
-        await pointer.hover(icon, { force: true })
 
-        // Watched until the details have finished closing, since the tooltip would open during the fade
-        let tooltipOpened = false
-        for (let check = 0; check < 10; check++) {
-            if (screen.queryByText(tooltipLabel)) tooltipOpened = true
-            await new Promise((resolve) => setTimeout(resolve, 40))
-        }
-        expect(tooltipOpened).toBe(false)
+        // Straight after closing starts, while the details still show as they fade out. What's drawn on top at the
+        // icon's middle is what a pointer there would reach. Checked without moving the test browser's pointer,
+        // which other test files share.
+        const box = icon.getBoundingClientRect()
+        expect(box.width).toBeGreaterThan(0)
+        const reached = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        expect(icon.contains(reached)).toBe(false)
     })
 })

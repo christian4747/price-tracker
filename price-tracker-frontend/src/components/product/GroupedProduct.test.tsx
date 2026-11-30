@@ -1,4 +1,5 @@
 import { describe, expect, vi } from 'vitest'
+import { userEvent as keyboard } from 'vitest/browser'
 import {
     createPrice,
     createProduct,
@@ -120,6 +121,23 @@ describe('Grouped Product Component', () => {
         const dialog = await openDetails(user)
 
         expect(within(dialog).getByRole('button', { name: 'Store A' })).toBeVisible()
+    })
+
+    // Escape belongs to what's on top, as it does for a price's menu. The picker drops the mark that says so while it
+    // closes its dropdown, so the details have to check for it before the picker handles the key.
+    test("should close only the store picker's dropdown on Escape", async () => {
+        const user = userEvent.setup()
+        renderWithClient(<StoreSelectionHarness initialBodies={[storeABody, storeBBody]} />)
+        const dialog = await openDetails(user)
+        await user.click(await within(dialog).findByRole('button', { name: 'Store A' }))
+        await screen.findByRole('option', { name: /Store B/i })
+
+        // Pressed on the real keyboard. The testing library's own key presses hold back React's updates until the press
+        // is over, so the mark would still be there for the details to see, as it isn't in the browser
+        await keyboard.keyboard('{Escape}')
+
+        await expect.poll(() => screen.queryByRole('option', { name: /Store B/i })).not.toBeInTheDocument()
+        expect(screen.getByRole('dialog')).toBeInTheDocument()
     })
 
     // The header shows the row's title bar, so it changes with the store the way the row does

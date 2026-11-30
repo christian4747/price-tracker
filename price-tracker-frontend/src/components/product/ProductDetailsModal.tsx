@@ -17,19 +17,35 @@ interface ProductDetailsModal {
 export const ProductDetailsModal = ({ opened, onClose, header, actions, children }: ProductDetailsModal) => {
     // Something inside this modal's own window, to find the window from
     const bodyRef = useRef<HTMLDivElement>(null)
+    // The latest key press whose target said the Escape was its own, noted before the target handled it
+    const markedKeyPress = useRef<KeyboardEvent | null>(null)
+
+    /**
+     * Note whether a key press's target says an Escape is its own, before the target handles the press. Mantine marks
+     * menus, and inputs with an open dropdown, which close themselves on this Escape. A store picker's dropdown drops
+     * its mark while it closes, so by the time the press comes back up to the window, the mark is gone.
+     * @param event The key press, on its way down to its target
+     */
+    const noteMarkedTarget = (event: KeyboardEvent) => {
+        const marked =
+            event.target instanceof Element && event.target.getAttribute('data-mantine-stop-propagation') === 'true'
+        if (marked) markedKeyPress.current = event
+    }
+    useWindowEvent('keydown', noteMarkedTarget, { capture: true })
 
     /**
      * Close the details on Escape, unless the Escape belongs to something open on top of them. Mantine closes every
      * open modal on an Escape anywhere in the window, so with its own handling, Escape in a price modal opened from
-     * these details would close both. So this modal turns that off and decides here instead.
+     * these details would close both. So this modal turns that off and decides here instead. It decides once the press
+     * comes back up to the window, so anything that stops the press on the way, such as a tooltip hiding on Escape,
+     * keeps it from the details.
      * @param event The key press, from anywhere in the window
      */
     const closeOnEscape = (event: KeyboardEvent) => {
         if (event.key !== 'Escape' || event.isComposing || !opened) return
         if (!(event.target instanceof Element)) return
-        // Set by Mantine on menus, and on inputs with an open dropdown, which close themselves on this Escape. Mantine's
-        // own modals check it too
-        if (event.target.getAttribute('data-mantine-stop-propagation') === 'true') return
+        // Its target said the Escape was its own before it handled it
+        if (markedKeyPress.current === event) return
         // The innermost window around the key press. Focus can also fall back to the page itself, outside any window,
         // as after picking a store from a dropdown, and Escape should still close the details then
         const dialog = bodyRef.current?.closest('[role=dialog]')
