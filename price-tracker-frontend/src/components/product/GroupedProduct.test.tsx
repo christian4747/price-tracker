@@ -120,7 +120,8 @@ describe('Grouped Product Component', () => {
 
         const dialog = await openDetails(user)
 
-        expect(within(dialog).getByRole('button', { name: 'Store A' })).toBeVisible()
+        // Waited for, since the picker only shows once the store's prices have loaded
+        expect(await within(dialog).findByRole('button', { name: 'Store A' })).toBeVisible()
     })
 
     // Escape belongs to what's on top, as it does for a price's menu. The picker drops the mark that says so while it

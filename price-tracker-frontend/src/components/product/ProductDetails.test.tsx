@@ -115,17 +115,21 @@ const focusMeasuredDivider = async () => {
 }
 
 /**
- * Serve a failed first price request, and the live price for every request after it, to test retrying.
- * @returns The request handler
+ * Fail every price request until told to stop, then serve the live price, to test retrying. Failing every request,
+ * rather than only the first, keeps the error showing when another request arrives first: the test before these ones
+ * ends with a background refetch of the same prices, which under load can reach the next test's handler.
+ * @returns The request handler, and a function that makes the requests after it succeed
  */
-const failFirstPriceRequest = () => {
-    let requestCount = 0
-    return http.get(pricesApiUrl + '/product/:productId', () => {
-        requestCount++
-        return requestCount === 1
-            ? HttpResponse.json({ message: 'Server error' }, { status: 500 })
-            : HttpResponse.json([livePrice])
-    })
+const failPriceRequests = () => {
+    let failing = true
+    const handler = http.get(pricesApiUrl + '/product/:productId', () =>
+        failing ? HttpResponse.json({ message: 'Server error' }, { status: 500 }) : HttpResponse.json([livePrice])
+    )
+    /** Serve the live price for every request from now on. */
+    const stopFailing = () => {
+        failing = false
+    }
+    return { handler, stopFailing }
 }
 
 /**
@@ -187,7 +191,7 @@ describe('Product Details Component', () => {
     })
 
     test('should show a message with a retry button when the prices fail to load', async ({ worker }) => {
-        worker.use(failFirstPriceRequest())
+        worker.use(failPriceRequests().handler)
         renderWithClient(<ProductDetails productBody={productBody} dateToday={new Date()} setDateToday={() => {}} />)
 
         await expect.element(await screen.findByText("Couldn't load prices")).toBeInTheDocument()
@@ -195,11 +199,15 @@ describe('Product Details Component', () => {
     })
 
     test('should show the prices once a retry succeeds', async ({ worker }) => {
-        worker.use(failFirstPriceRequest())
+        const { handler, stopFailing } = failPriceRequests()
+        worker.use(handler)
         const user = userEvent.setup()
         renderWithClient(<ProductDetails productBody={productBody} dateToday={new Date()} setDateToday={() => {}} />)
+        const retry = await screen.findByRole('button', { name: 'Retry' })
 
-        await user.click(await screen.findByRole('button', { name: 'Retry' }))
+        // The server recovers, so the retry gets the prices
+        stopFailing()
+        await user.click(retry)
 
         await expect.element(await screen.findByText('Sep 4, 2026')).toBeInTheDocument()
         expect(screen.queryByText("Couldn't load prices")).not.toBeInTheDocument()
