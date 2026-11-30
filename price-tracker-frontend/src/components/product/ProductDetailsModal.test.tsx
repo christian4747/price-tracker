@@ -80,6 +80,19 @@ describe('ProductDetailsModal', () => {
         expect(within(dialog).getByRole('button', { name: 'Product actions' })).toBeInTheDocument()
     })
 
+    // Opening with a click puts no focus ring on a button, until a key press makes the browser draw one. Starting on
+    // the title, which names the window, screen readers still read the product, and Tab goes on to the buttons.
+    test('should start with focus on the title, then Tab to the actions', async () => {
+        const user = userEvent.setup()
+        renderWithClient(<DetailsHarness />)
+        const title = within(detailsDialog()!).getByRole('heading', { name: 'Product 1' })
+
+        await expect.poll(() => document.activeElement).toBe(title)
+
+        await user.tab()
+        expect(within(detailsDialog()!).getByRole('button', { name: 'Product actions' })).toHaveFocus()
+    })
+
     test('should close from its close button', async () => {
         const user = userEvent.setup()
         renderWithClient(<DetailsHarness />)

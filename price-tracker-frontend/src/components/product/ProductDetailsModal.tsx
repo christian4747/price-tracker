@@ -72,8 +72,8 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
             centered
             // The title takes the header's width beside the buttons, so the price sits at its right end, as in the row.
             // It can also shrink below its text's width, so a long title gets cut off, as in the row, instead of pushing
-            // the buttons out of the window.
-            classNames={{ title: 'flex-1 min-w-0' }}
+            // the buttons out of the window. It draws no focus ring, since it only takes focus when the window opens.
+            classNames={{ title: 'flex-1 min-w-0 outline-none' }}
             styles={{
                 // The theme makes modal titles large and bold as inline styles, which classes can't override. The
                 // title bar brings the row's own sizes and weights instead.
@@ -90,7 +90,12 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
                 would be left on the page, pointing at nothing, with its icon hidden so moving away never closes it. */}
             <Modal.Content style={opened ? undefined : { pointerEvents: 'none' }}>
                 <Modal.Header>
-                    <Modal.Title>{header}</Modal.Title>
+                    {/* Focused when the window opens, rather than the first button, which a key press would then draw a
+                        focus ring on. The title names the window, so screen readers read the product, and Tab goes on to
+                        the buttons, since it can't be reached with Tab itself. */}
+                    <Modal.Title data-autofocus tabIndex={-1}>
+                        {header}
+                    </Modal.Title>
                     <div className="flex shrink-0 items-center gap-1">
                         {actions}
                         {/* Mantine's close button is only an icon, so it needs a name for screen readers */}
