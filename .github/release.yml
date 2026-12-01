@@ -1,0 +1,21 @@
+# Groups GitHub's generated release notes by PR label.
+# Each PR goes under the first category whose labels it has, checked from top to bottom.
+changelog:
+  exclude:
+    labels:
+      # Version bump PRs, which don't change the app
+      - release
+  categories:
+    - title: Features
+      labels:
+        - enhancement
+    - title: Fixes
+      labels:
+        - bug
+    - title: Docs
+      labels:
+        - documentation
+    - title: Other
+      labels:
+        # Anything left over, including PRs with no label
+        - "*"
