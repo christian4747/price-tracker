@@ -1,5 +1,6 @@
 import type { ProductType } from '@/types/product'
 import { TitleSeparator } from '@/components/common/TitleSeparator'
+import { TITLE_BAR_FIRST_LINE_OFFSET } from './titleBarFirstLine'
 
 export interface ProductTitleDetails {
     product: ProductType
@@ -21,10 +22,14 @@ export const ProductTitleDetails = ({ product, otherStoresText, wrap = false }: 
             // title, about 20rem, and sends them to a line of their own once there isn't. A shorter title asks only for
             // its own width, so a wide banner can still fit beside it; browsers without calc-size() skip that and keep
             // the class's 20rem. Every character is a possible break, so even a single very long word can't overflow,
-            // and the title can shrink to any width.
+            // and the title can shrink to any width. The space above centers the first line on the title bar's first
+            // line, where the price and the header's buttons sit.
             <div
                 className="flex-[1_1_20rem] [overflow-wrap:anywhere]"
-                style={{ flexBasis: 'calc-size(max-content, min(size, 20rem))' }}
+                style={{
+                    flexBasis: 'calc-size(max-content, min(size, 20rem))',
+                    paddingTop: TITLE_BAR_FIRST_LINE_OFFSET
+                }}
             >
                 <span className={`text-lg ${deletedClassName}`}>{product.name}</span>{' '}
                 {/* The store and the brand each move to the next line whole, rather than breaking in the middle, unless

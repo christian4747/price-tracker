@@ -1,6 +1,7 @@
 import { Modal, getDefaultZIndex } from '@mantine/core'
 import { useWindowEvent } from '@mantine/hooks'
 import { useRef } from 'react'
+import { TITLE_BAR_FIRST_LINE_OFFSET } from './titleBarFirstLine'
 
 interface ProductDetailsModal {
     opened: boolean
@@ -75,6 +76,8 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
             // window. It draws no focus ring, since it only takes focus when the window opens.
             classNames={{ title: 'flex-1 min-w-0 outline-none' }}
             styles={{
+                // The buttons stay at the top when the title takes several lines, instead of Mantine's centering
+                header: { alignItems: 'flex-start' },
                 // The theme makes modal titles large and bold as inline styles, which classes can't override. The
                 // title bar brings the row's own sizes and weights instead.
                 title: { fontSize: '1rem', lineHeight: 'normal', fontWeight: 400 },
@@ -96,7 +99,11 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
                     <Modal.Title data-autofocus tabIndex={-1}>
                         {header}
                     </Modal.Title>
-                    <div className="flex shrink-0 items-center gap-1">
+                    {/* Centered on the title's first line, beside the price, however many lines the title takes */}
+                    <div
+                        className="flex shrink-0 items-center gap-1"
+                        style={{ marginTop: TITLE_BAR_FIRST_LINE_OFFSET }}
+                    >
                         {actions}
                         {/* Mantine's close button is only an icon, so it needs a name for screen readers */}
                         <Modal.CloseButton aria-label="Close details" />

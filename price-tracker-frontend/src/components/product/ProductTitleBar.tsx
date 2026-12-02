@@ -17,14 +17,19 @@ export interface ProductTitleBar {
  */
 export const ProductTitleBar = ({ productBody, otherStoresText, setDateToday, wrap = false }: ProductTitleBar) => {
     return (
+        // A whole title can take several lines, so rather than centering on all of them, the title, the price, and the
+        // header's buttons each center themselves on the first line
         <div
-            className={`h-full min-h-11.25 w-full flex justify-between items-center pr-2 ${wrap ? 'flex-wrap gap-y-1' : ''}`}
+            className={`h-full min-h-11.25 w-full flex justify-between pr-2 ${wrap ? 'items-start flex-wrap gap-y-1' : 'items-center'}`}
         >
             <ProductTitleDetails product={productBody.product} otherStoresText={otherStoresText} wrap={wrap} />
 
-            {/* In a narrow window even a line of its own can be too narrow for the indicators, banner, discount, and
-                price, so they wrap again, still right-aligned */}
-            <div className={`flex gap-3 items-center font-bold ${wrap ? 'ml-auto flex-wrap justify-end gap-y-1' : ''}`}>
+            {/* One row tall when wrapping, so the price is centered on the title's first line. In a narrow window even
+                a line of its own can be too narrow for the indicators, banner, discount, and price, so they wrap again,
+                still right-aligned */}
+            <div
+                className={`flex gap-3 items-center font-bold ${wrap ? 'min-h-11.25 ml-auto flex-wrap justify-end gap-y-1' : ''}`}
+            >
                 <PriceBanner productBody={productBody} setDateToday={setDateToday} />
             </div>
         </div>

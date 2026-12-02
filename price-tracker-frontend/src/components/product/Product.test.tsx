@@ -114,7 +114,7 @@ describe('Product details header layout at desktop width', () => {
         expect(actions.left - price.right).toBeLessThan(32)
     })
 
-    // Both sit in the middle of the header, so they line up with each other as well as with the price
+    // Both sit in the middle of the title bar's first line, so they line up with each other as well as with the price
     test('should line up the actions button with the close button', async () => {
         renderProduct()
         const dialog = await openDetails()
@@ -203,6 +203,43 @@ describe('Product details header layout in a narrow window', () => {
 
         const close = screen.getByRole('button', { name: 'Close details' }).getBoundingClientRect()
         expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(close.left)
+    })
+
+    /**
+     * Open the long product's details and find the middle of the title's first line of text.
+     * @returns The middle of the line the name starts on, from the top of the page
+     */
+    const openLongProductFirstLineMiddle = async () => {
+        const heading = await openLongProductDetails()
+        const titleBar = heading.firstElementChild as HTMLElement
+        // Several lines, so anything centered on the whole title bar would sit below the first line
+        expect(titleBar.getBoundingClientRect().height).toBeGreaterThan(
+            parseFloat(getComputedStyle(titleBar).minHeight)
+        )
+
+        // The name's first letter, which sits on the first line however many lines follow
+        const nameText = within(heading).getByText(longProduct.name).firstChild!
+        const firstLetter = document.createRange()
+        firstLetter.setStart(nameText, 0)
+        firstLetter.setEnd(nameText, 1)
+        const { top, bottom } = firstLetter.getBoundingClientRect()
+        return (top + bottom) / 2
+    }
+
+    // Mantine centers the header's buttons on the whole header, which would leave them partway down a tall one
+    test("should keep the close button on the title's first line when the title takes several lines", async () => {
+        const firstLineMiddle = await openLongProductFirstLineMiddle()
+
+        const close = screen.getByRole('button', { name: 'Close details' }).getBoundingClientRect()
+        expect(Math.abs((close.top + close.bottom) / 2 - firstLineMiddle)).toBeLessThan(1)
+    })
+
+    // Beside the title, the price lines up with its first line and the buttons, as it does in a row
+    test("should keep the price on the title's first line when the title takes several lines", async () => {
+        const firstLineMiddle = await openLongProductFirstLineMiddle()
+
+        const price = within(screen.getByRole('heading')).getByText(getPriceString(price1)).getBoundingClientRect()
+        expect(Math.abs((price.top + price.bottom) / 2 - firstLineMiddle)).toBeLessThan(1)
     })
 
     // A title that can't shrink pushes the header's buttons out past the window's edge, along with itself, so the
