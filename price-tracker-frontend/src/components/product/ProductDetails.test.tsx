@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, onTestFinished } from 'vitest'
-import { page } from 'vitest/browser'
+import { describe, expect, onTestFinished } from 'vitest'
 import {
     cleanup,
     createPrice,
@@ -8,6 +7,7 @@ import {
     renderWithClient,
     screen,
     test,
+    useViewport,
     userEvent,
     waitFor,
     within
@@ -115,17 +115,21 @@ const focusMeasuredDivider = async () => {
 }
 
 /**
- * Serve a failed first price request, and the live price for every request after it, to test retrying.
- * @returns The request handler
+ * Fail every price request until told to stop, then serve the live price, to test retrying. Failing every request,
+ * rather than only the first, keeps the error showing when another request arrives first: the test before these ones
+ * ends with a background refetch of the same prices, which under load can reach the next test's handler.
+ * @returns The request handler, and a function that makes the requests after it succeed
  */
-const failFirstPriceRequest = () => {
-    let requestCount = 0
-    return http.get(pricesApiUrl + '/product/:productId', () => {
-        requestCount++
-        return requestCount === 1
-            ? HttpResponse.json({ message: 'Server error' }, { status: 500 })
-            : HttpResponse.json([livePrice])
-    })
+const failPriceRequests = () => {
+    let failing = true
+    const handler = http.get(pricesApiUrl + '/product/:productId', () =>
+        failing ? HttpResponse.json({ message: 'Server error' }, { status: 500 }) : HttpResponse.json([livePrice])
+    )
+    /** Serve the live price for every request from now on. */
+    const stopFailing = () => {
+        failing = false
+    }
+    return { handler, stopFailing }
 }
 
 /**
@@ -187,7 +191,7 @@ describe('Product Details Component', () => {
     })
 
     test('should show a message with a retry button when the prices fail to load', async ({ worker }) => {
-        worker.use(failFirstPriceRequest())
+        worker.use(failPriceRequests().handler)
         renderWithClient(<ProductDetails productBody={productBody} dateToday={new Date()} setDateToday={() => {}} />)
 
         await expect.element(await screen.findByText("Couldn't load prices")).toBeInTheDocument()
@@ -195,11 +199,15 @@ describe('Product Details Component', () => {
     })
 
     test('should show the prices once a retry succeeds', async ({ worker }) => {
-        worker.use(failFirstPriceRequest())
+        const { handler, stopFailing } = failPriceRequests()
+        worker.use(handler)
         const user = userEvent.setup()
         renderWithClient(<ProductDetails productBody={productBody} dateToday={new Date()} setDateToday={() => {}} />)
+        const retry = await screen.findByRole('button', { name: 'Retry' })
 
-        await user.click(await screen.findByRole('button', { name: 'Retry' }))
+        // The server recovers, so the retry gets the prices
+        stopFailing()
+        await user.click(retry)
 
         await expect.element(await screen.findByText('Sep 4, 2026')).toBeInTheDocument()
         expect(screen.queryByText("Couldn't load prices")).not.toBeInTheDocument()
@@ -265,30 +273,46 @@ describe('Product Details Time Range', () => {
         expect(requests[0].has('size')).toBe(false)
     })
 
-    test('should show two years of prices in the list and chart after choosing 2 years', async ({ worker }) => {
-        const requests = answerByStartDate(worker)
-        const user = userEvent.setup()
-        renderWithClient(detailsForProduct())
-        await screen.findByText('Sep 1, 2026')
+    describe('in the list and the chart', () => {
+        // Which dates the chart's axis labels depends on its width, since it leaves out labels that don't fit. At this
+        // desktop width the chart is wide enough to label the oldest price in each range, which a narrower one may not.
+        useViewport(1280, 900)
 
-        await user.click(screen.getByText('2 years'))
+        /**
+         * Find a label on the chart itself. Recharts measures each label it might draw with a hidden copy of its text in
+         * the page's body, which keeps the last text measured, so a page-wide search can find a label the chart left out.
+         * @param container The element the details were rendered into
+         * @param text The label's text
+         * @returns The label, once the chart draws it
+         */
+        const findChartLabel = (container: HTMLElement, text: string) =>
+            within(container.querySelector<HTMLElement>('.recharts-wrapper')!).findByText(text)
 
-        await expect.element(await screen.findByText('Mar 1, 2025')).toBeInTheDocument()
-        await expect.element(await screen.findByText('Mar 1, 2025 12:00 PM')).toBeInTheDocument()
-        expect(requests.at(-1)?.get('startDate')).toBe(twoYearsStart)
-    })
+        test('should show two years of prices in the list and chart after choosing 2 years', async ({ worker }) => {
+            const requests = answerByStartDate(worker)
+            const user = userEvent.setup()
+            const { container } = renderWithClient(detailsForProduct())
+            await screen.findByText('Sep 1, 2026')
 
-    test('should show every price after choosing All', async ({ worker }) => {
-        const requests = answerByStartDate(worker)
-        const user = userEvent.setup()
-        renderWithClient(detailsForProduct())
-        await screen.findByText('Sep 1, 2026')
+            await user.click(screen.getByText('2 years'))
 
-        await user.click(screen.getByText('All'))
+            await expect.element(await screen.findByText('Mar 1, 2025')).toBeInTheDocument()
+            await expect.element(await findChartLabel(container, 'Mar 1, 2025 12:00 PM')).toBeInTheDocument()
+            expect(requests.at(-1)?.get('startDate')).toBe(twoYearsStart)
+        })
 
-        await expect.element(await screen.findByText('Jan 1, 2023')).toBeInTheDocument()
-        await expect.element(await screen.findByText('Jan 1, 2023 12:00 PM')).toBeInTheDocument()
-        expect(requests.at(-1)?.has('startDate')).toBe(false)
+        test('should show every price after choosing All', async ({ worker }) => {
+            const requests = answerByStartDate(worker)
+            const user = userEvent.setup()
+            const { container } = renderWithClient(detailsForProduct())
+            await screen.findByText('Sep 1, 2026')
+
+            await user.click(screen.getByText('All'))
+
+            await expect.element(await screen.findByText('Jan 1, 2023')).toBeInTheDocument()
+            await expect.element(await findChartLabel(container, 'Jan 1, 2023 12:00 PM')).toBeInTheDocument()
+            expect(requests.at(-1)?.has('startDate')).toBe(false)
+        })
     })
 
     test('should keep each product to its own time range', async ({ worker }) => {
@@ -347,14 +371,7 @@ describe('Product Details Currency', () => {
 
 describe('Product Details Layout', () => {
     // Below 1024 px wide the root font drops to 16 px, so use a desktop width to get desktop sizes
-    let defaultViewport = { width: 0, height: 0 }
-    beforeEach(async () => {
-        defaultViewport = { width: window.innerWidth, height: window.innerHeight }
-        await page.viewport(1280, 900)
-    })
-    afterEach(async () => {
-        await page.viewport(defaultViewport.width, defaultViewport.height)
-    })
+    useViewport(1280, 900)
 
     test('should be as tall with many prices as with a few', async ({ worker }) => {
         const { panel: fewPricesPanel } = await renderDetailsWithPrices(worker, createDailyPrices(2))
