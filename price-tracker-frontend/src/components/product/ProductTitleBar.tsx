@@ -17,8 +17,8 @@ export interface ProductTitleBar {
  */
 export const ProductTitleBar = ({ productBody, otherStoresText, setDateToday, wrap = false }: ProductTitleBar) => {
     return (
-        // A whole title can take several lines, so rather than centering on all of them, the title, the price, and the
-        // header's buttons each center themselves on the first line
+        // With wrap, a whole title can take several lines, so rather than centering on all of them, the title, the
+        // price, and the header's buttons each center themselves on the first line
         <div
             className={`h-full min-h-11.25 w-full flex justify-between pr-2 ${wrap ? 'items-start flex-wrap gap-y-1' : 'items-center'}`}
         >

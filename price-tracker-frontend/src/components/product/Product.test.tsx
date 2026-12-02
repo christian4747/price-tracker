@@ -4,6 +4,8 @@ import {
     createPrice,
     createProduct,
     createProductBody,
+    expectNothingCutOff,
+    getFirstLetterBox,
     renderWithClient,
     screen,
     test,
@@ -71,6 +73,32 @@ const openDetails = async () => {
  * @returns The column, or null before the prices have loaded
  */
 const priceListColumn = () => screen.queryByRole('list', { name: 'Prices' })?.parentElement ?? null
+
+/**
+ * Open the long product's details.
+ * @returns The details' header title, which holds the title bar
+ */
+const openLongProductDetails = async () => {
+    renderProduct(createProductBody(longProduct, { priceToday: price1 }))
+    return within(await openDetails()).getByRole('heading')
+}
+
+/**
+ * Open the long product's details and find the middle of the title's first line of text. Needs a window narrow enough
+ * for the title to take several lines.
+ * @returns The middle of the line the name starts on, from the top of the page
+ */
+const openLongProductFirstLineMiddle = async () => {
+    const heading = await openLongProductDetails()
+    const titleBar = heading.firstElementChild as HTMLElement
+    // Several lines, so anything centered on the whole title bar would sit below the first line
+    expect(titleBar.getBoundingClientRect().height).toBeGreaterThan(parseFloat(getComputedStyle(titleBar).minHeight))
+
+    // The name's first letter, which sits on the first line however many lines follow. Measuring the title bar's
+    // row-tall first line instead would miss text sitting off that line's middle
+    const { top, bottom } = getFirstLetterBox(within(heading).getByText(longProduct.name).firstChild!)
+    return (top + bottom) / 2
+}
 
 describe('Product title layout', () => {
     // Above 1024 px wide the root font is 18 px, so the title's parts reach their desktop maximum widths
@@ -140,15 +168,6 @@ describe('Product details header layout in a narrow window', () => {
     // Narrower than the title's parts at their maximum widths, so the long title needs several lines in the header
     useViewport(800, 900)
 
-    /**
-     * Open the long product's details.
-     * @returns The details' header title, which holds the title bar
-     */
-    const openLongProductDetails = async () => {
-        renderProduct(createProductBody(longProduct, { priceToday: price1 }))
-        return within(await openDetails()).getByRole('heading')
-    }
-
     // The header has room for more than one line, unlike the row, so nothing needs cutting off there
     test("should show the whole name, store, and brand in the details' header", async () => {
         const heading = await openLongProductDetails()
@@ -157,11 +176,9 @@ describe('Product details header layout in a narrow window', () => {
         expect(heading).toHaveTextContent(longProduct.store)
         expect(heading).toHaveTextContent(longProduct.brand!)
         // Nothing in the header hides text it can't fit, and nothing reaches past the header's edge
+        expectNothingCutOff(heading)
         const headingRight = heading.getBoundingClientRect().right
         for (const element of heading.querySelectorAll<HTMLElement>('*')) {
-            if (getComputedStyle(element).overflowX !== 'visible') {
-                expect(element.scrollWidth, element.textContent ?? '').toBeLessThanOrEqual(element.clientWidth)
-            }
             expect(element.getBoundingClientRect().right, element.textContent ?? '').toBeLessThanOrEqual(headingRight)
         }
     })
@@ -176,6 +193,9 @@ describe('Product details header layout in a narrow window', () => {
         )!
         // A piece split over two lines has a box on each
         expect(piece.getClientRects()).toHaveLength(1)
+        // It starts a line of its own, at the title's left edge, rather than staying at the end of the line before
+        const title = heading.firstElementChild!.firstElementChild!
+        expect(Math.abs(piece.getBoundingClientRect().left - title.getBoundingClientRect().left)).toBeLessThan(1)
     })
 
     // A model number or a pasted code has no spaces to wrap at, so it has to break between letters instead
@@ -204,27 +224,6 @@ describe('Product details header layout in a narrow window', () => {
         const close = screen.getByRole('button', { name: 'Close details' }).getBoundingClientRect()
         expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(close.left)
     })
-
-    /**
-     * Open the long product's details and find the middle of the title's first line of text.
-     * @returns The middle of the line the name starts on, from the top of the page
-     */
-    const openLongProductFirstLineMiddle = async () => {
-        const heading = await openLongProductDetails()
-        const titleBar = heading.firstElementChild as HTMLElement
-        // Several lines, so anything centered on the whole title bar would sit below the first line
-        expect(titleBar.getBoundingClientRect().height).toBeGreaterThan(
-            parseFloat(getComputedStyle(titleBar).minHeight)
-        )
-
-        // The name's first letter, which sits on the first line however many lines follow
-        const nameText = within(heading).getByText(longProduct.name).firstChild!
-        const firstLetter = document.createRange()
-        firstLetter.setStart(nameText, 0)
-        firstLetter.setEnd(nameText, 1)
-        const { top, bottom } = firstLetter.getBoundingClientRect()
-        return (top + bottom) / 2
-    }
 
     // Mantine centers the header's buttons on the whole header, which would leave them partway down a tall one
     test("should keep the close button on the title's first line when the title takes several lines", async () => {

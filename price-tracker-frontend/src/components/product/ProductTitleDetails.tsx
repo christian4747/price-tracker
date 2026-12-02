@@ -10,6 +10,10 @@ export interface ProductTitleDetails {
     wrap?: boolean
 }
 
+/**
+ * Shows a product's name, store, and brand, separated by dots: cut off to fit a row, or in full over as many lines as
+ * they need with `wrap`, as in the details' header.
+ */
 export const ProductTitleDetails = ({ product, otherStoresText, wrap = false }: ProductTitleDetails) => {
     // Strike through and gray out the name of deleted products so they stand out when deleted products are shown.
     // The store and brand are already gray, and striking them too would only make them harder to read
