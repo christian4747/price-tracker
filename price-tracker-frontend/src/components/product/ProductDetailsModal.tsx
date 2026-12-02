@@ -12,8 +12,8 @@ interface ProductDetailsModal {
 }
 
 // A product's details in a large window of their own, opened from the product's row. The header shows the row's
-// title bar, so the name, banner, discount, and price stay in view above the chart and price list, with the product's
-// actions beside it, since the window covers the row's own.
+// title bar, with room for the whole name, store, and brand, so they stay in view above the chart and price list along
+// with the banner, discount, and price, and the product's actions sit beside it, since the window covers the row's own.
 export const ProductDetailsModal = ({ opened, onClose, header, actions, children }: ProductDetailsModal) => {
     // Something inside this modal's own window, to find the window from
     const bodyRef = useRef<HTMLDivElement>(null)
@@ -71,8 +71,8 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
             size="70rem"
             centered
             // The title takes the header's width beside the buttons, so the price sits at its right end, as in the row.
-            // It can also shrink below its text's width, so a long title gets cut off, as in the row, instead of pushing
-            // the buttons out of the window. It draws no focus ring, since it only takes focus when the window opens.
+            // It can also shrink below its text's width, so a long title wraps instead of pushing the buttons out of the
+            // window. It draws no focus ring, since it only takes focus when the window opens.
             classNames={{ title: 'flex-1 min-w-0 outline-none' }}
             styles={{
                 // The theme makes modal titles large and bold as inline styles, which classes can't override. The

@@ -153,6 +153,27 @@ describe('Grouped Product Component', () => {
         expect(heading).not.toHaveTextContent('Store A')
     })
 
+    // The grouped row builds its own title bars, so the header has to ask for the whole title there too
+    test("should show the whole store name in the details' header", async () => {
+        const longStore = 'Maple Home Goods and Furniture Outlet'
+        const user = userEvent.setup()
+        renderWithClient(
+            <StoreSelectionHarness
+                initialBodies={[{ ...storeABody, product: { ...storeABody.product, store: longStore } }, storeBBody]}
+            />
+        )
+
+        const heading = within(await openDetails(user)).getByRole('heading')
+
+        expect(heading).toHaveTextContent(`${longStore} (+1 other store)`)
+        // Nothing in the header hides text it can't fit, as the row's cut-off store name does
+        for (const element of heading.querySelectorAll<HTMLElement>('*')) {
+            if (getComputedStyle(element).overflowX !== 'visible') {
+                expect(element.scrollWidth, element.textContent ?? '').toBeLessThanOrEqual(element.clientWidth)
+            }
+        }
+    })
+
     // One menu for the whole group, so the details don't repeat the product's actions
     test('should offer one actions menu, for the chosen store', async () => {
         const openEditProductModal = vi.fn()

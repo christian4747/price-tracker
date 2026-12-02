@@ -123,15 +123,83 @@ describe('Product details header layout at desktop width', () => {
         const close = within(dialog).getByRole('button', { name: 'Close details' }).getBoundingClientRect()
         expect(Math.abs((actions.top + actions.bottom) / 2 - (close.top + close.bottom) / 2)).toBeLessThan(1)
     })
+
+    // A wide header has room for the price beside even a long title, which wraps there instead
+    test('should keep the price beside a long title when there is room', async () => {
+        renderProduct(createProductBody(longProduct, { priceToday: price1 }))
+        const heading = within(await openDetails()).getByRole('heading')
+        const titleBar = heading.firstElementChild as HTMLElement
+
+        const price = within(heading).getByText(getPriceString(price1)).getBoundingClientRect()
+        const firstLineBottom = titleBar.getBoundingClientRect().top + parseFloat(getComputedStyle(titleBar).minHeight)
+        expect(price.bottom).toBeLessThanOrEqual(firstLineBottom)
+    })
 })
 
 describe('Product details header layout in a narrow window', () => {
-    // Narrower than the title's parts at their maximum widths, so the title has to shrink beside the header's buttons
+    // Narrower than the title's parts at their maximum widths, so the long title needs several lines in the header
     useViewport(800, 900)
 
-    test('should keep a long title clear of the close button', async () => {
+    /**
+     * Open the long product's details.
+     * @returns The details' header title, which holds the title bar
+     */
+    const openLongProductDetails = async () => {
         renderProduct(createProductBody(longProduct, { priceToday: price1 }))
-        const heading = within(await openDetails()).getByRole('heading')
+        return within(await openDetails()).getByRole('heading')
+    }
+
+    // The header has room for more than one line, unlike the row, so nothing needs cutting off there
+    test("should show the whole name, store, and brand in the details' header", async () => {
+        const heading = await openLongProductDetails()
+
+        expect(heading).toHaveTextContent(longProduct.name)
+        expect(heading).toHaveTextContent(longProduct.store)
+        expect(heading).toHaveTextContent(longProduct.brand!)
+        // Nothing in the header hides text it can't fit, and nothing reaches past the header's edge
+        const headingRight = heading.getBoundingClientRect().right
+        for (const element of heading.querySelectorAll<HTMLElement>('*')) {
+            if (getComputedStyle(element).overflowX !== 'visible') {
+                expect(element.scrollWidth, element.textContent ?? '').toBeLessThanOrEqual(element.clientWidth)
+            }
+            expect(element.getBoundingClientRect().right, element.textContent ?? '').toBeLessThanOrEqual(headingRight)
+        }
+    })
+
+    // Breaking a store or brand in the middle, as in "Maple Home / Goods", reads like two different names
+    test.for(['store', 'brand'] as const)("should move a long title's %s to the next line whole", async (part) => {
+        const heading = await openLongProductDetails()
+
+        // The innermost piece holding the whole store or brand, along with the dot before it
+        const piece = Array.from(heading.querySelectorAll('span')).findLast((span) =>
+            span.textContent?.includes(longProduct[part]!)
+        )!
+        // A piece split over two lines has a box on each
+        expect(piece.getClientRects()).toHaveLength(1)
+    })
+
+    // A model number or a pasted code has no spaces to wrap at, so it has to break between letters instead
+    test("should keep a single word too long for a line inside the details' header", async () => {
+        const unbrokenName = 'Model' + 'X'.repeat(80)
+        renderProduct(createProductBody(createProduct(1, { name: unbrokenName }), { priceToday: price1 }))
+        const dialog = await openDetails()
+
+        // Measured against the window's edge, which stays put. The header and the close button would both move out
+        // along with a word that can't break.
+        const name = within(dialog).getByText(unbrokenName).getBoundingClientRect()
+        expect(name.right).toBeLessThanOrEqual(dialog.getBoundingClientRect().right)
+    })
+
+    // Rows stay one line tall, so the list keeps its even rhythm
+    test('should still cut off a long name in the row', async () => {
+        await openLongProductDetails()
+
+        const rowName = within(rowButton()).getByText(longProduct.name)
+        expect(rowName.scrollWidth).toBeGreaterThan(rowName.clientWidth)
+    })
+
+    test('should keep a long title clear of the close button', async () => {
+        const heading = await openLongProductDetails()
 
         const close = screen.getByRole('button', { name: 'Close details' }).getBoundingClientRect()
         expect(heading.getBoundingClientRect().right).toBeLessThanOrEqual(close.left)
