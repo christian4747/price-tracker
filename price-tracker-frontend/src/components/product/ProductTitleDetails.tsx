@@ -21,13 +21,9 @@ export const ProductTitleDetails = ({ product, otherStoresText, wrap = false }: 
 
     if (wrap) {
         return (
-            // Flowing text rather than a flex row, so the name, store, and brand wrap like a sentence, all in full,
-            // with nothing cut off. The basis keeps the banner and price beside it while there's room for a readable
-            // title, about 20rem, and sends them to a line of their own once there isn't. A shorter title asks only for
-            // its own width, so a wide banner can still fit beside it; browsers without calc-size() skip that and keep
-            // the class's 20rem. Every character is a possible break, so even a single very long word can't overflow,
-            // and the title can shrink to any width. The space above centers the first line on the title bar's first
-            // line, where the price and the header's buttons sit.
+            // Wraps like a sentence so the whole title shows. It keeps about 20rem beside the banner and price (less if
+            // shorter, via calc-size()) before they drop below. Any character can break, so long words can't overflow
+            // and the title can shrink. The top padding lines its first line up with the price and buttons.
             <div
                 className="flex-[1_1_20rem] [overflow-wrap:anywhere]"
                 style={{
