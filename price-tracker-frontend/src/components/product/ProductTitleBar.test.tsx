@@ -79,13 +79,11 @@ describe('Product Title Bar Component', () => {
         expect(Math.abs(getDistanceFromRightEnd(bar, price))).toBeLessThan(1)
     })
 
-    // A long title is given about 20rem before the price has to move under it, but a shorter title needs only its own
-    // width, so the price can stay beside it in a header too narrow for 20rem and the price together. That needs
-    // calc-size(), which the tests' Chromium has. Browsers without it, such as Firefox and Safari, keep the 20rem.
+    // A shorter title asks only for its own width, so the price stays beside it where 20rem and the price wouldn't fit.
+    // Needs calc-size(), which the tests' Chromium has; Firefox and Safari keep the 20rem.
     test('should keep the price beside a title shorter than the room a long title gets', async () => {
         const shortProductBody = createProductBody(createProduct(1, { name: 'Mug' }), { priceToday: price1 })
-        // Narrower than 20rem at both of the app's root font sizes, 16 px and 18 px, so a title given 20rem would take
-        // the whole line
+        // Under 20rem at both root font sizes (16 and 18 px), so a title given 20rem would fill the line
         renderWrappedTitleBar(shortProductBody, 300)
 
         const title = screen.getByText('Mug').parentElement!.getBoundingClientRect()

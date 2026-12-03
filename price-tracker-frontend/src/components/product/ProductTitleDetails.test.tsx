@@ -52,9 +52,8 @@ describe('Product Title Details Component', () => {
         expect(screen.getByText('Store 1').parentElement?.nextElementSibling).toBeNull()
     })
 
-    // A store or brand whose first word is too long for a line has to break inside that word. An ordinary space after
-    // the dot would be the first place to break, leaving the dot alone at the end of the line, as if the title ended
-    // there.
+    // A first word too long for a line has to break inside it. An ordinary space after the dot would break first,
+    // leaving the dot at a line's end as if the title ended there.
     test.for(['store', 'brand'] as const)(
         'should keep the dot on the same line as the %s after it in the whole title',
         async (part) => {
@@ -75,8 +74,7 @@ describe('Product Title Details Component', () => {
     test.for([null, ''])('should not show a brand in the whole title when it is %j', async (brand) => {
         renderWithClient(<ProductTitleDetails product={{ ...brandedProduct, brand }} wrap />)
 
-        // Nothing, not even a dot, comes after the store. A non-breaking space follows the dot, keeping it on the
-        // store's line
+        // Nothing, not even a dot, comes after the store. The dot's non-breaking space keeps it on the store's line
         expect(screen.getByText('Product 1').parentElement?.textContent).toBe('Product 1 ·\u00a0Store 1')
     })
 

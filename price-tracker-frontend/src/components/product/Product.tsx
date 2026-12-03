@@ -27,8 +27,7 @@ export const Product = ({ productBody, dateToday, setDateToday }: Product) => {
             <ProductDetailsModal
                 opened={detailsOpened}
                 onClose={closeDetails}
-                // The row's title bar, so the name and price stay in view above the chart and price list, with room
-                // for the whole title
+                // The row's title bar, in full, so the name and price stay in view above the chart and price list
                 header={<ProductTitleBar productBody={productBody} setDateToday={setDateToday} wrap />}
                 // The window covers the row's own menu, so the product's actions come along
                 actions={<ProductActionsMenu product={productBody.product} />}

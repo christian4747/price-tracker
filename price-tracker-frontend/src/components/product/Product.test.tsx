@@ -94,8 +94,7 @@ const openLongProductFirstLineMiddle = async () => {
     // Several lines, so anything centered on the whole title bar would sit below the first line
     expect(titleBar.getBoundingClientRect().height).toBeGreaterThan(parseFloat(getComputedStyle(titleBar).minHeight))
 
-    // The name's first letter, which sits on the first line however many lines follow. Measuring the title bar's
-    // row-tall first line instead would miss text sitting off that line's middle
+    // The name's first letter marks the first line. The title bar's row-tall first line would miss text off its middle
     const { top, bottom } = getFirstLetterBox(within(heading).getByText(longProduct.name).firstChild!)
     return (top + bottom) / 2
 }
@@ -204,8 +203,7 @@ describe('Product details header layout in a narrow window', () => {
         renderProduct(createProductBody(createProduct(1, { name: unbrokenName }), { priceToday: price1 }))
         const dialog = await openDetails()
 
-        // Measured against the window's edge, which stays put. The header and the close button would both move out
-        // along with a word that can't break.
+        // Against the window's edge, since the header and close button would move out with a word that can't break
         const name = within(dialog).getByText(unbrokenName).getBoundingClientRect()
         expect(name.right).toBeLessThanOrEqual(dialog.getBoundingClientRect().right)
     })

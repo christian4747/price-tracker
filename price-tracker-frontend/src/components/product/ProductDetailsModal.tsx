@@ -12,9 +12,8 @@ interface ProductDetailsModal {
     children: React.ReactNode
 }
 
-// A product's details in a large window of their own, opened from the product's row. The header shows the row's
-// title bar, with room for the whole name, store, and brand, so they stay in view above the chart and price list along
-// with the banner, discount, and price, and the product's actions sit beside it, since the window covers the row's own.
+// A product's details in a large window, opened from its row. The header shows the row's title bar in full, so it
+// stays in view above the chart and price list, with the product's actions beside it, since the window covers the row.
 export const ProductDetailsModal = ({ opened, onClose, header, actions, children }: ProductDetailsModal) => {
     // Something inside this modal's own window, to find the window from
     const bodyRef = useRef<HTMLDivElement>(null)
@@ -71,9 +70,8 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
             zIndex={getDefaultZIndex('modal') - 1}
             size="70rem"
             centered
-            // The title takes the header's width beside the buttons, so the price sits at its right end, as in the row.
-            // It can also shrink below its text's width, so a long title wraps instead of pushing the buttons out of the
-            // window. It draws no focus ring, since it only takes focus when the window opens.
+            // The title fills the header beside the buttons, with the price at its right end, and can shrink, so a long
+            // title wraps instead of pushing the buttons out. No focus ring, since it only takes focus on open.
             classNames={{ title: 'flex-1 min-w-0 outline-none' }}
             styles={{
                 // The buttons stay at the top when the title takes several lines, instead of Mantine's centering

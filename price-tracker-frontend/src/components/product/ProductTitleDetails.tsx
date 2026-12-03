@@ -5,14 +5,12 @@ import { TITLE_BAR_FIRST_LINE_OFFSET } from './titleBarFirstLine'
 export interface ProductTitleDetails {
     product: ProductType
     otherStoresText?: string
-    // Show the whole title, wrapping over as many lines as it needs, as in the details' header, which has room for
-    // more than one line where a row doesn't
+    // Show the whole title over as many lines as it needs, as in the details' header
     wrap?: boolean
 }
 
 /**
- * Shows a product's name, store, and brand, separated by dots: cut off to fit a row, or in full over as many lines as
- * they need with `wrap`, as in the details' header.
+ * Shows a product's name, store, and brand, separated by dots: cut off to fit a row, or in full with `wrap`.
  */
 export const ProductTitleDetails = ({ product, otherStoresText, wrap = false }: ProductTitleDetails) => {
     // Strike through and gray out the name of deleted products so they stand out when deleted products are shown.
@@ -32,9 +30,8 @@ export const ProductTitleDetails = ({ product, otherStoresText, wrap = false }: 
                 }}
             >
                 <span className={`text-lg ${deletedClassName}`}>{product.name}</span>{' '}
-                {/* The store and the brand each move to the next line whole, rather than breaking in the middle, unless
-                    one is longer than a whole line. The non-breaking space keeps each dot with the word after it even
-                    then */}
+                {/* The store and brand each move down whole unless longer than a line. The non-breaking space keeps
+                    each dot with the next word even then */}
                 <span className="inline-block max-w-full text-raincloud">
                     <TitleSeparator />
                     &nbsp;
