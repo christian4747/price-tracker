@@ -1,6 +1,8 @@
 import { describe, expect } from 'vitest'
-import { createProduct, renderWithClient, screen, test } from '@/test-utils'
+import { createProduct, getFirstLetterBox, renderWithClient, screen, test } from '@/test-utils'
 import { ProductTitleDetails } from './ProductTitleDetails'
+// The app's styles, so the whole title is laid out as in the app
+import '@/styles/index.css'
 
 const product = createProduct(1, { name: 'Product 1' })
 
@@ -11,6 +13,13 @@ const brandedProduct = createProduct(1, { brand: 'Brand 1', name: 'Product 1' })
 describe('Product Title Details Component', () => {
     test('should strike through and gray out the name of a deleted product', async () => {
         renderWithClient(<ProductTitleDetails product={deletedProduct} />)
+
+        await expect.element(screen.getByText('Product 1')).toHaveClass('line-through', 'text-raincloud')
+    })
+
+    // The whole title, as the details' header shows it, is laid out apart from the row's, so it needs the same check
+    test('should strike through and gray out the name of a deleted product in the whole title', async () => {
+        renderWithClient(<ProductTitleDetails product={deletedProduct} wrap />)
 
         await expect.element(screen.getByText('Product 1')).toHaveClass('line-through', 'text-raincloud')
     })
@@ -41,6 +50,32 @@ describe('Product Title Details Component', () => {
 
         // Nothing, not even an empty element or a dot, comes after the store
         expect(screen.getByText('Store 1').parentElement?.nextElementSibling).toBeNull()
+    })
+
+    // A first word too long for a line has to break inside it. An ordinary space after the dot would break first,
+    // leaving the dot at a line's end as if the title ended there.
+    test.for(['store', 'brand'] as const)(
+        'should keep the dot on the same line as the %s after it in the whole title',
+        async (part) => {
+            const longText = 'Maplehomegoodsandfurnitureoutletwarehouse Clearance'
+            renderWithClient(
+                <div style={{ width: 200 }}>
+                    <ProductTitleDetails product={{ ...brandedProduct, [part]: longText }} wrap />
+                </div>
+            )
+
+            // The piece holding the dot and the long text, which comes last in it
+            const piece = screen.getByText(longText, { exact: false })
+            const dot = piece.firstElementChild!.getBoundingClientRect()
+            expect(dot.top).toBe(getFirstLetterBox(piece.lastChild!).top)
+        }
+    )
+
+    test.for([null, ''])('should not show a brand in the whole title when it is %j', async (brand) => {
+        renderWithClient(<ProductTitleDetails product={{ ...brandedProduct, brand }} wrap />)
+
+        // Nothing, not even a dot, comes after the store. The dot's non-breaking space keeps it on the store's line
+        expect(screen.getByText('Product 1').parentElement?.textContent).toBe('Product 1 ·\u00a0Store 1')
     })
 
     test('should truncate a long brand and show it in full on hover', async () => {

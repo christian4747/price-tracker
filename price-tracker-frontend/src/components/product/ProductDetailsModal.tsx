@@ -1,6 +1,7 @@
 import { Modal, getDefaultZIndex } from '@mantine/core'
 import { useWindowEvent } from '@mantine/hooks'
 import { useRef } from 'react'
+import { TITLE_BAR_FIRST_LINE_OFFSET } from './titleBarFirstLine'
 
 interface ProductDetailsModal {
     opened: boolean
@@ -11,9 +12,8 @@ interface ProductDetailsModal {
     children: React.ReactNode
 }
 
-// A product's details in a large window of their own, opened from the product's row. The header shows the row's
-// title bar, so the name, banner, discount, and price stay in view above the chart and price list, with the product's
-// actions beside it, since the window covers the row's own.
+// A product's details in a large window, opened from its row. The header shows the row's title bar in full, so it
+// stays in view above the chart and price list, with the product's actions beside it, since the window covers the row.
 export const ProductDetailsModal = ({ opened, onClose, header, actions, children }: ProductDetailsModal) => {
     // Something inside this modal's own window, to find the window from
     const bodyRef = useRef<HTMLDivElement>(null)
@@ -70,11 +70,12 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
             zIndex={getDefaultZIndex('modal') - 1}
             size="70rem"
             centered
-            // The title takes the header's width beside the buttons, so the price sits at its right end, as in the row.
-            // It can also shrink below its text's width, so a long title gets cut off, as in the row, instead of pushing
-            // the buttons out of the window. It draws no focus ring, since it only takes focus when the window opens.
+            // The title fills the header beside the buttons, with the price at its right end, and can shrink, so a long
+            // title wraps instead of pushing the buttons out. No focus ring, since it only takes focus on open.
             classNames={{ title: 'flex-1 min-w-0 outline-none' }}
             styles={{
+                // The buttons stay at the top when the title takes several lines, instead of Mantine's centering
+                header: { alignItems: 'flex-start' },
                 // The theme makes modal titles large and bold as inline styles, which classes can't override. The
                 // title bar brings the row's own sizes and weights instead.
                 title: { fontSize: '1rem', lineHeight: 'normal', fontWeight: 400 },
@@ -96,7 +97,11 @@ export const ProductDetailsModal = ({ opened, onClose, header, actions, children
                     <Modal.Title data-autofocus tabIndex={-1}>
                         {header}
                     </Modal.Title>
-                    <div className="flex shrink-0 items-center gap-1">
+                    {/* Centered on the title's first line, beside the price, however many lines the title takes */}
+                    <div
+                        className="flex shrink-0 items-center gap-1"
+                        style={{ marginTop: TITLE_BAR_FIRST_LINE_OFFSET }}
+                    >
                         {actions}
                         {/* Mantine's close button is only an icon, so it needs a name for screen readers */}
                         <Modal.CloseButton aria-label="Close details" />

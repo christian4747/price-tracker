@@ -58,19 +58,25 @@ export const GroupedProduct = ({ productBodies, dateToday, setDateToday }: Group
     const otherStoresText =
         otherStoreCount > 0 ? `(+${otherStoreCount} other ${otherStoreCount === 1 ? 'store' : 'stores'})` : undefined
 
-    // ProductTitleBar for each product, shown in the row and in the details' header
-    const productTitleBars = productBodies.map((productBody) => {
-        if (productBody.product.store === selectedStore) {
-            return (
-                <ProductTitleBar
-                    key={productBody.product.productId}
-                    productBody={productBody}
-                    setDateToday={setDateToday}
-                    otherStoresText={otherStoresText}
-                />
-            )
-        }
-    })
+    /**
+     * Render the selected store's title bar, for the row or for the details' header.
+     * @param wrap Whether the title bar shows the whole title, as the details' header has room to
+     * @returns A title bar for each product, left empty for every store but the selected one
+     */
+    const renderTitleBars = (wrap: boolean) =>
+        productBodies.map((productBody) => {
+            if (productBody.product.store === selectedStore) {
+                return (
+                    <ProductTitleBar
+                        key={productBody.product.productId}
+                        productBody={productBody}
+                        setDateToday={setDateToday}
+                        otherStoresText={otherStoresText}
+                        wrap={wrap}
+                    />
+                )
+            }
+        })
 
     // GroupedProductDescription for each product
     const productDescriptions = productBodies.map((productBody) => {
@@ -125,14 +131,14 @@ export const GroupedProduct = ({ productBodies, dateToday, setDateToday }: Group
         <div className="h-full w-full border-b border-smoke flex flex-col">
             <ProductRowControl product={selectedProduct} opened={detailsOpened} onOpen={openDetails}>
                 {/* Top content */}
-                {productTitleBars}
+                {renderTitleBars(false)}
             </ProductRowControl>
 
             {/* The selected store's details, with the store picker. The header follows the picked store, as the row does */}
             <ProductDetailsModal
                 opened={detailsOpened}
                 onClose={closeDetails}
-                header={productTitleBars}
+                header={renderTitleBars(true)}
                 // The window covers the row's own menu, so the picked store's actions come along
                 actions={<ProductActionsMenu product={selectedProduct} />}
             >

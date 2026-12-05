@@ -4,6 +4,7 @@ import {
     createPrice,
     createProduct,
     createProductBody,
+    expectNothingCutOff,
     renderWithClient,
     screen,
     test,
@@ -14,6 +15,8 @@ import { GroupedProduct } from './GroupedProduct'
 import { useState } from 'react'
 import type { ProductBody } from '@/types/product'
 import { EditProductContext } from './ProductContext'
+// The app's styles, so the header is laid out as in the app
+import '@/styles/index.css'
 
 const product = createProduct(1, { name: 'Product 1' })
 
@@ -151,6 +154,23 @@ describe('Grouped Product Component', () => {
         const heading = within(screen.getByRole('dialog')).getByRole('heading')
         expect(heading).toHaveTextContent('Store B (+1 other store)')
         expect(heading).not.toHaveTextContent('Store A')
+    })
+
+    // The grouped row builds its own title bars, so the header has to ask for the whole title there too
+    test("should show the whole store name in the details' header", async () => {
+        const longStore = 'Maple Home Goods and Furniture Outlet'
+        const user = userEvent.setup()
+        renderWithClient(
+            <StoreSelectionHarness
+                initialBodies={[{ ...storeABody, product: { ...storeABody.product, store: longStore } }, storeBBody]}
+            />
+        )
+
+        const heading = within(await openDetails(user)).getByRole('heading')
+
+        expect(heading).toHaveTextContent(`${longStore} (+1 other store)`)
+        // Nothing in the header hides text it can't fit, as the row's cut-off store name does
+        expectNothingCutOff(heading)
     })
 
     // One menu for the whole group, so the details don't repeat the product's actions
