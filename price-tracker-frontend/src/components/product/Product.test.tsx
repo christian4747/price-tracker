@@ -86,7 +86,7 @@ const openLongProductDetails = async () => {
 /**
  * Open the long product's details and find the middle of the title's first line of text. Needs a window narrow enough
  * for the title to take several lines.
- * @returns The middle of the line the name starts on, from the top of the page
+ * @returns The middle of the line the name starts on, from the top of the viewport
  */
 const openLongProductFirstLineMiddle = async () => {
     const heading = await openLongProductDetails()
