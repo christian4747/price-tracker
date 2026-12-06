@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, onTestFinished } from 'vitest'
-import { page, userEvent as pointer } from 'vitest/browser'
-import { renderWithClient, screen, test, userEvent, within } from '@/test-utils'
+import { userEvent as pointer } from 'vitest/browser'
+import { renderWithClient, screen, test, useViewport, userEvent, within } from '@/test-utils'
 import { ResizableSplit } from './ResizableSplit'
 import '@/styles/index.css'
 
@@ -86,16 +86,13 @@ const movePointerOverSplit = async (x: number) => {
 
 describe('ResizableSplit', () => {
     // Below 1024 px wide the root font drops to 16 px, and the default viewport is narrower than the split
-    let defaultViewport = { width: 0, height: 0 }
-    beforeEach(async () => {
+    useViewport(1280, 900)
+    beforeEach(() => {
         // Each test starts with nothing remembered, so it begins at the default split
         localStorage.removeItem(storageKey)
-        defaultViewport = { width: window.innerWidth, height: window.innerHeight }
-        await page.viewport(1280, 900)
     })
-    afterEach(async () => {
+    afterEach(() => {
         localStorage.removeItem(storageKey)
-        await page.viewport(defaultViewport.width, defaultViewport.height)
     })
 
     test('should start at the default split', async () => {

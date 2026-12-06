@@ -5,6 +5,7 @@ import {
     createProduct,
     createProductBody,
     renderWithClient,
+    restoreViewport,
     screen,
     test,
     userEvent,
@@ -165,7 +166,7 @@ const averagePriceLine = () => screen.getByText(/^Average\b/)
 const useViewportWidth = async (width: number) => {
     const defaultViewport = { width: window.innerWidth, height: window.innerHeight }
     await page.viewport(width, 900)
-    onTestFinished(() => page.viewport(defaultViewport.width, defaultViewport.height))
+    onTestFinished(() => restoreViewport(defaultViewport))
 }
 
 /**

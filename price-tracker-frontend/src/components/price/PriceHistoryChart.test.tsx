@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
-import { page, userEvent as pointer } from 'vitest/browser'
-import { createPrice, renderWithClient, screen, test, within } from '@/test-utils'
+import { describe, expect, vi } from 'vitest'
+import { userEvent as pointer } from 'vitest/browser'
+import { createPrice, renderWithClient, screen, test, useViewport, within } from '@/test-utils'
 import type { PriceType } from '@/types/price'
 import PriceHistoryChart from './PriceHistoryChart'
 import '@/styles/index.css'
@@ -44,18 +44,6 @@ const showTooltip = async (container: HTMLElement) => {
     )) as HTMLElement
 }
 
-// Below 1024 px wide the root font drops to 16 px, so use a desktop width to get desktop sizes
-const useDesktopViewport = () => {
-    let defaultViewport = { width: 0, height: 0 }
-    beforeEach(async () => {
-        defaultViewport = { width: window.innerWidth, height: window.innerHeight }
-        await page.viewport(1280, 900)
-    })
-    afterEach(async () => {
-        await page.viewport(defaultViewport.width, defaultViewport.height)
-    })
-}
-
 // The price line's top edge, once the chart has drawn it
 const getLineTop = async (container: HTMLElement) => {
     await expect.poll(() => container.querySelector('.recharts-line-curve')).toBeTruthy()
@@ -79,7 +67,8 @@ const getYLabels = async (container: HTMLElement) => {
 }
 
 describe('Price History Chart Scale', () => {
-    useDesktopViewport()
+    // Below 1024 px wide the root font drops to 16 px, so a desktop width gives desktop sizes
+    useViewport(1280, 900)
 
     // Prices of 10 to 30 fit a scale of 0 to 40 in steps of 10
     test('should label the scale with round amounts in the product currency', async () => {
@@ -116,7 +105,8 @@ describe('Price History Chart Scale', () => {
 })
 
 describe('Price History Chart Average', () => {
-    useDesktopViewport()
+    // Below 1024 px wide the root font drops to 16 px, so a desktop width gives desktop sizes
+    useViewport(1280, 900)
 
     test('should draw the average line at the height of a price with the same amount', async () => {
         const { container } = renderChart(createRisingPrices([10, 20, 30]), 20)
@@ -197,7 +187,8 @@ describe('Price History Chart Average', () => {
 })
 
 describe('Price History Chart Layout', () => {
-    useDesktopViewport()
+    // Below 1024 px wide the root font drops to 16 px, so a desktop width gives desktop sizes
+    useViewport(1280, 900)
 
     test.each([
         ['prices that change', [10, 15, 20]],
