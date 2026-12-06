@@ -24,19 +24,9 @@ export const theme = createTheme({
                 }
             },
             defaultProps: {
-                removeScrollProps: { enabled: false },
                 yOffset: '10vh'
             }
         }),
-        // A modal built from Mantine's parts, such as a product's details, reads its defaults from here rather than
-        // from Modal above. The page always keeps room for its scrollbar (scrollbar-gutter in index.css), so locking
-        // the page's scrolling would add a second scrollbar's width of margin, shifting the page left and leaving a
-        // white bar on the right.
-        ModalRoot: {
-            defaultProps: {
-                removeScrollProps: { enabled: false }
-            }
-        },
         TextInput: TextInput.extend({
             defaultProps: {
                 radius: 'xl'

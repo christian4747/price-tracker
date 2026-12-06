@@ -51,3 +51,13 @@
 html {
     scrollbar-gutter: stable;
 }
+
+/*
+ * While a modal is open, Mantine's scroll lock hides the page's scrollbar and adds a margin as wide as it in its place.
+ * The page keeps the scrollbar's room anyway (scrollbar-gutter above), so that margin would move the page left and
+ * leave an empty strip. The lock marks the body with data-scroll-locked and adds its margin with !important from a
+ * style tag added later than this file, so this rule needs the extra html to win.
+ */
+html body[data-scroll-locked] {
+    margin-right: 0 !important;
+}
