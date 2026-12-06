@@ -1,52 +1,35 @@
 import { useEffect } from 'react'
 import { describe, expect } from 'vitest'
-import { render, test, useViewport } from '@/test-utils'
-
-/**
- * How many times the window changed size while a ResizeCounter was on the page. Kept outside the tests, so a later
- * test can read what happened after an earlier one ended.
- */
-let resizesWhileRendered = 0
+import { page } from 'vitest/browser'
+import { render, test } from '@/test-utils'
+import { restoreViewport } from './useViewport'
 
 /**
  * Counts each change to the window's size while it's on the page, as the price chart redraws on each one.
+ * @param onResize Called on each change to the window's size
  */
-function ResizeCounter() {
+function ResizeCounter({ onResize }: { onResize: () => void }) {
     useEffect(() => {
-        const countResize = () => resizesWhileRendered++
-        window.addEventListener('resize', countResize)
-        return () => window.removeEventListener('resize', countResize)
-    }, [])
+        window.addEventListener('resize', onResize)
+        return () => window.removeEventListener('resize', onResize)
+    }, [onResize])
 
     return null
 }
 
-// The tests run in order: the first leaves its page for useViewport to clean up, and the second checks what happened
-describe('useViewport', () => {
-    describe('a test at another size', () => {
-        useViewport(800, 900)
+describe('restoreViewport', () => {
+    // A chart still drawn when the size changes back redraws outside act(), which printed thousands of warnings
+    test("should clear the test's page before putting the size back", async () => {
+        const defaultViewport = { width: window.innerWidth, height: window.innerHeight }
+        let resizesWhileRendered = 0
+        await page.viewport(800, 900)
+        render(<ResizeCounter onResize={() => resizesWhileRendered++} />)
 
-        /**
-         * Renders the counter at the new size and leaves it on the page, as the layout tests leave their charts.
-         */
-        test('should render the counter at the new size', () => {
-            render(<ResizeCounter />)
+        await restoreViewport(defaultViewport)
+        // Gives a resize event fired by the size change time to arrive
+        await new Promise((resolve) => setTimeout(resolve, 100))
 
-            expect(window.innerWidth).toBe(800)
-        })
-    })
-
-    describe('the test after it', () => {
-        /**
-         * Putting the size back while the last test's page was still drawn would redraw its charts outside act(),
-         * which printed thousands of warnings.
-         */
-        test("should put the size back only after the last test's page is gone", async () => {
-            // Gives a resize event fired by the size change time to arrive
-            await new Promise((resolve) => setTimeout(resolve, 100))
-
-            expect(window.innerWidth).not.toBe(800)
-            expect(resizesWhileRendered).toBe(0)
-        })
+        expect(window.innerWidth).toBe(defaultViewport.width)
+        expect(resizesWhileRendered).toBe(0)
     })
 })
