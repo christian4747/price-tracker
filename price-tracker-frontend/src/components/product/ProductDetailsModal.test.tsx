@@ -1,7 +1,7 @@
 import { describe, expect } from 'vitest'
 import { Button, MantineProvider, Menu, Modal, TextInput, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
-import { fireEvent, render, renderWithClient, screen, test, userEvent, within } from '@/test-utils'
+import { act, fireEvent, render, renderWithClient, screen, test, userEvent, within } from '@/test-utils'
 import { theme } from '@/styles/theme'
 import { ProductDetailsModal } from './ProductDetailsModal'
 // The app's styles, so the modals are drawn as layers over the page, as they are in the app
@@ -149,14 +149,27 @@ describe('ProductDetailsModal', () => {
         await expect.poll(() => detailsDialog()).not.toBeInTheDocument()
     })
 
-    // The page always keeps room for its scrollbar (scrollbar-gutter in index.css), so locking the page's scrolling
-    // would add a second scrollbar's width of margin, shifting the page left and leaving a white bar on the right.
-    // The theme turns the lock off for the app's other modals.
-    test("should leave the page's scrolling alone while open", async () => {
+    // The details are built from Mantine's modal parts, which read their theme defaults apart from the app's other
+    // modals, so they're checked on their own
+    test("should lock the page's scrolling while open", async () => {
         renderWithClient(<DetailsHarness />)
-        await expect.poll(() => detailsDialog()).toBeInTheDocument()
 
-        expect(document.body).not.toHaveAttribute('data-scroll-locked')
+        await expect.poll(() => getComputedStyle(document.body).overflowY).toBe('hidden')
+    })
+
+    // The details stay in the page once closed, hidden, so the lock has to come off when they close, not when they
+    // leave the page
+    test("should unlock the page's scrolling once closed", async () => {
+        const user = userEvent.setup()
+        renderWithClient(<DetailsHarness />)
+        await expect.poll(() => getComputedStyle(document.body).overflowY).toBe('hidden')
+
+        await user.click(within(detailsDialog()!).getByRole('button', { name: 'Close details' }))
+        // Mantine lets go of the page once its closing transition (200 ms) would have ended. Waiting it out inside act
+        // keeps the transition's updates from warning
+        await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
+
+        expect(getComputedStyle(document.body).overflowY).not.toBe('hidden')
     })
 
     // The page's own product modals, such as Delete Product, mount with the list, before the rows and their details.
