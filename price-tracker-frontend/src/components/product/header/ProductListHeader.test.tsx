@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import { renderWithClient, screen, test, userEvent, waitFor, within } from '@/test-utils'
+import { renderWithClient, restoreViewport, screen, test, userEvent, waitFor, within } from '@/test-utils'
 import { ProductListHeader } from './ProductListHeader'
 import { ACTIVE_PRODUCTS } from '@/utils/filterConstants'
 import type { ProductActiveStatus } from '@/types/product'
@@ -85,7 +85,7 @@ describe('Product List Header toolbar layout', () => {
         defaultViewport = { width: window.innerWidth, height: window.innerHeight }
     })
     afterEach(async () => {
-        await page.viewport(defaultViewport.width, defaultViewport.height)
+        await restoreViewport(defaultViewport)
     })
 
     // A toolbar wider than the page makes the whole page scroll sideways
